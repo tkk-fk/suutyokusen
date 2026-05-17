@@ -1,0 +1,1099 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>数直線</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@700;900&display=swap" rel="stylesheet">
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+html, body {
+  height: 100%;
+  width: 100%;
+  overflow: hidden;
+  font-family: 'Zen Maru Gothic', 'BIZ UDPGothic', 'Hiragino Maru Gothic ProN', system-ui, sans-serif;
+  background: linear-gradient(to bottom, #fdfaf3 0%, #f5ecd9 100%);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  overscroll-behavior: none;
+  color: #3d3320;
+}
+#canvas {
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  cursor: grab;
+}
+#canvas:active { cursor: grabbing; }
+#canvas.jumpMode,
+#canvas.jumpMode:active { cursor: crosshair; }
+
+.title {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-weight: 900;
+  font-size: 22px;
+  color: #5d4e37;
+  background: rgba(255, 255, 255, 0.78);
+  padding: 8px 24px;
+  border-radius: 22px;
+  pointer-events: none;
+  letter-spacing: 0.15em;
+  box-shadow: 0 2px 8px rgba(93, 78, 55, 0.1);
+  z-index: 5;
+  transition: opacity 0.2s;
+}
+.title.hidden { opacity: 0; }
+
+.hint {
+  position: fixed;
+  top: 72px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 14px;
+  font-weight: 700;
+  color: #8a7a5c;
+  pointer-events: none;
+  letter-spacing: 0.05em;
+  opacity: 1;
+  transition: opacity 0.6s ease;
+  z-index: 5;
+  white-space: nowrap;
+}
+.hint.fade { opacity: 0; }
+
+.btn {
+  position: fixed;
+  background: #ffffff;
+  border: 3px solid #5d4e37;
+  border-radius: 50%;
+  font-family: inherit;
+  font-weight: 900;
+  color: #3d3320;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  touch-action: manipulation;
+  transition: transform 0.06s, box-shadow 0.06s;
+  padding: 0;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 #5d4e37 !important;
+}
+
+#btnMinus {
+  bottom: 24px;
+  left: 24px;
+  width: 84px;
+  height: 84px;
+  font-size: 42px;
+  background: #d8e6f0;
+  color: #1c4a7a;
+  border-color: #1c4a7a;
+  box-shadow: 0 5px 0 #1c4a7a;
+}
+#btnMinus:active {
+  box-shadow: 0 0 0 #1c4a7a !important;
+}
+#btnPlus {
+  bottom: 24px;
+  right: 24px;
+  width: 84px;
+  height: 84px;
+  font-size: 42px;
+  background: #f5dac4;
+  color: #a04a1c;
+  border-color: #a04a1c;
+  box-shadow: 0 5px 0 #a04a1c;
+}
+#btnPlus:active {
+  box-shadow: 0 0 0 #a04a1c !important;
+}
+#btnHome {
+  bottom: 36px;
+  left: 50%;
+  width: 60px;
+  height: 60px;
+  font-size: 26px;
+  color: #d63a3a;
+  border-color: #5d4e37;
+  box-shadow: 0 4px 0 #5d4e37;
+  transform: translateX(-50%);
+}
+#btnHome:active {
+  transform: translateX(-50%) translateY(4px);
+  box-shadow: 0 0 0 #5d4e37 !important;
+}
+#btnZoomIn, #btnZoomOut {
+  right: 24px;
+  width: 50px;
+  height: 50px;
+  font-size: 26px;
+  box-shadow: 0 3px 0 #5d4e37;
+}
+#btnZoomIn { top: 82px; }
+#btnZoomOut { top: 142px; }
+
+/* ピル型のトグル系ボタンの共通スタイル */
+.btn-pill {
+  position: fixed;
+  height: 50px;
+  padding: 0 18px;
+  border-radius: 25px;
+  border: 3px solid #5d4e37;
+  background: #ffffff;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 900;
+  color: #5d4e37;
+  cursor: pointer;
+  z-index: 10;
+  touch-action: manipulation;
+  transition: transform 0.06s, box-shadow 0.06s;
+  user-select: none;
+  -webkit-user-select: none;
+  box-shadow: 0 3px 0 #5d4e37;
+  letter-spacing: 0.08em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.btn-pill:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #5d4e37 !important;
+}
+
+#btnPair { top: 82px; left: 24px; }
+#btnPair.active {
+  background: #e0cdec;
+  color: #4a2b5e;
+  border-color: #6a3d8a;
+  box-shadow: 0 3px 0 #6a3d8a;
+}
+#btnPair.active:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #6a3d8a !important;
+}
+
+#btnJump { top: 142px; left: 24px; }
+#btnJump.active {
+  background: #cdebe2;
+  color: #115d4a;
+  border-color: #1d8868;
+  box-shadow: 0 3px 0 #1d8868;
+}
+#btnJump.active:active {
+  transform: translateY(3px);
+  box-shadow: 0 0 0 #1d8868 !important;
+}
+
+/* ジャンプモードの入力バー */
+#jumpBar {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  align-items: center;
+  gap: 8px;
+  background: #ffffff;
+  border: 3px solid #1d8868;
+  border-radius: 30px;
+  padding: 6px 8px 6px 16px;
+  box-shadow: 0 4px 16px rgba(29, 136, 104, 0.22);
+  z-index: 15;
+  font-family: inherit;
+}
+#jumpBar.active { display: flex; }
+.jumpBarLabel {
+  font-size: 14px;
+  font-weight: 900;
+  color: #1d8868;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+#jumpInput {
+  width: 96px;
+  height: 40px;
+  border: 2px solid #c5d6cf;
+  border-radius: 20px;
+  padding: 0 12px;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  color: #3d3320;
+  background: #fbfaf3;
+  outline: none;
+}
+#jumpInput:focus {
+  border-color: #1d8868;
+  background: #f0f8f5;
+}
+#jumpInput.error {
+  border-color: #d63a3a;
+  background: #fdeeee;
+  animation: shake 0.4s;
+}
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+#jumpBarOK {
+  height: 40px;
+  padding: 0 18px;
+  border: none;
+  border-radius: 20px;
+  background: #1d8868;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.1s;
+}
+#jumpBarOK:active { background: #155f49; }
+#jumpBarClose {
+  height: 40px;
+  width: 40px;
+  border: none;
+  border-radius: 20px;
+  background: #f0e8d8;
+  color: #5d4e37;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.1s;
+}
+#jumpBarClose:active { background: #e0d4ba; }
+
+#jumpHint {
+  position: fixed;
+  top: 76px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;
+  font-size: 13px;
+  font-weight: 700;
+  color: #1d8868;
+  letter-spacing: 0.05em;
+  pointer-events: none;
+  white-space: nowrap;
+  background: rgba(255, 255, 255, 0.9);
+  padding: 4px 12px;
+  border-radius: 12px;
+  z-index: 14;
+}
+#jumpHint.active { display: block; }
+</style>
+</head>
+<body>
+<canvas id="canvas"></canvas>
+<div class="title" id="title">数直線</div>
+<div class="hint" id="hint">スライド ／ ＋−でうさぎがジャンプ</div>
+
+<div id="jumpBar">
+  <span class="jumpBarLabel">どこへ？</span>
+  <input id="jumpInput" type="text" inputmode="numeric" placeholder="例: -5" autocomplete="off">
+  <button id="jumpBarOK">とぶ</button>
+  <button id="jumpBarClose" aria-label="とじる">✕</button>
+</div>
+<div id="jumpHint">または 数直線をタップ</div>
+
+<button id="btnPair" class="btn-pill" aria-label="対の数の表示切替">対の数</button>
+<button id="btnJump" class="btn-pill" aria-label="ジャンプモード">ジャンプ</button>
+
+<button class="btn" id="btnMinus" aria-label="マイナス1へジャンプ">−1</button>
+<button class="btn" id="btnPlus" aria-label="プラス1へジャンプ">＋1</button>
+<button class="btn" id="btnHome" aria-label="0にもどる">0</button>
+<button class="btn" id="btnZoomIn" aria-label="ひろげる">＋</button>
+<button class="btn" id="btnZoomOut" aria-label="ちぢめる">−</button>
+
+<script>
+'use strict';
+
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+const hintEl = document.getElementById('hint');
+const titleEl = document.getElementById('title');
+const btnPairEl = document.getElementById('btnPair');
+const btnJumpEl = document.getElementById('btnJump');
+const jumpBarEl = document.getElementById('jumpBar');
+const jumpHintEl = document.getElementById('jumpHint');
+const jumpInputEl = document.getElementById('jumpInput');
+const jumpBarOKEl = document.getElementById('jumpBarOK');
+const jumpBarCloseEl = document.getElementById('jumpBarClose');
+
+let dpr = 1, W = 0, H = 0;
+
+let centerValue = 0;
+let pixelsPerUnit = 80;
+const MIN_PPU = 3;
+const MAX_PPU = 200;
+const DEFAULT_PPU = 80;
+
+let charValue = 0;
+let charAnimValue = 0;
+let charJumpY = 0;
+
+let showPair = false;
+let jumpMode = false;
+let tapCandidate = null;
+
+const COL_NEG       = '#1c4a7a';
+const COL_NEG_LIGHT = '#7faac9';
+const COL_POS       = '#a04a1c';
+const COL_POS_LIGHT = '#d8a378';
+const COL_ZERO      = '#d63a3a';
+const COL_DARK      = '#3d3320';
+const COL_MEDIUM    = '#5d4e37';
+const COL_MINOR     = '#a89070';
+
+let hintFaded = false;
+function fadeHint() {
+  if (hintFaded) return;
+  hintFaded = true;
+  hintEl.classList.add('fade');
+  setTimeout(() => { hintEl.style.display = 'none'; }, 700);
+}
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = Math.round(W * dpr);
+  canvas.height = Math.round(H * dpr);
+  canvas.style.width = W + 'px';
+  canvas.style.height = H + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  draw();
+}
+window.addEventListener('resize', resize);
+
+function valueToX(v) { return W / 2 + (v - centerValue) * pixelsPerUnit; }
+function xToValue(x) { return centerValue + (x - W / 2) / pixelsPerUnit; }
+
+function chooseSteps(ppu) {
+  const niceSteps = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000, 50000];
+  let major = niceSteps[niceSteps.length - 1];
+  for (const s of niceSteps) {
+    if (s * ppu >= 80) { major = s; break; }
+  }
+  const minorMap = {
+    1: 1, 2: 1, 5: 1, 10: 1,
+    20: 5, 50: 10, 100: 10,
+    200: 50, 500: 100, 1000: 100,
+    2000: 500, 5000: 1000, 10000: 1000,
+    20000: 5000, 50000: 10000
+  };
+  let minor = minorMap[major] || major;
+  if (minor * ppu < 6) minor = major;
+  return { major, minor };
+}
+
+function formatNumber(n) {
+  if (Math.abs(n) >= 10000) return n.toLocaleString('en-US');
+  return String(n);
+}
+
+function colorForValue(v) {
+  if (v === 0) return COL_ZERO;
+  return v < 0 ? COL_NEG : COL_POS;
+}
+
+function roundRect(x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.lineTo(x + w, y + h - r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - r);
+  ctx.lineTo(x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  
+  const lineY = Math.round(H / 2);
+  const { major, minor } = chooseSteps(pixelsPerUnit);
+  const leftV = xToValue(-40);
+  const rightV = xToValue(W + 40);
+  const zeroX = valueToX(0);
+  
+  const bandTop = lineY - 65;
+  const bandH = 160;
+  const negEnd = Math.min(W, Math.max(0, zeroX));
+  if (negEnd > 0) {
+    const g = ctx.createLinearGradient(0, bandTop, 0, bandTop + bandH);
+    g.addColorStop(0, 'rgba(160, 195, 225, 0)');
+    g.addColorStop(0.5, 'rgba(135, 178, 215, 0.55)');
+    g.addColorStop(1, 'rgba(160, 195, 225, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, bandTop, negEnd, bandH);
+  }
+  const posStart = Math.max(0, Math.min(W, zeroX));
+  if (posStart < W) {
+    const g = ctx.createLinearGradient(0, bandTop, 0, bandTop + bandH);
+    g.addColorStop(0, 'rgba(230, 195, 165, 0)');
+    g.addColorStop(0.5, 'rgba(220, 170, 135, 0.55)');
+    g.addColorStop(1, 'rgba(230, 195, 165, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(posStart, bandTop, W - posStart, bandH);
+  }
+  
+  ctx.font = '900 14px "Zen Maru Gothic", sans-serif';
+  ctx.textBaseline = 'middle';
+  if (negEnd > 70) {
+    ctx.fillStyle = 'rgba(28, 74, 122, 0.42)';
+    ctx.textAlign = 'left';
+    ctx.fillText('マイナス', 16, bandTop + 18);
+  }
+  if (posStart < W - 70) {
+    ctx.fillStyle = 'rgba(160, 74, 28, 0.42)';
+    ctx.textAlign = 'right';
+    ctx.fillText('プラス', W - 16, bandTop + 18);
+  }
+  
+  ctx.strokeStyle = COL_DARK;
+  ctx.lineWidth = 5;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(10, lineY);
+  ctx.lineTo(W - 10, lineY);
+  ctx.stroke();
+  
+  ctx.fillStyle = COL_DARK;
+  ctx.beginPath();
+  ctx.moveTo(0, lineY);
+  ctx.lineTo(20, lineY - 12);
+  ctx.lineTo(20, lineY + 12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(W, lineY);
+  ctx.lineTo(W - 20, lineY - 12);
+  ctx.lineTo(W - 20, lineY + 12);
+  ctx.closePath();
+  ctx.fill();
+  
+  if (minor !== major) {
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'butt';
+    const minorStart = Math.ceil(leftV / minor) * minor;
+    
+    ctx.strokeStyle = COL_NEG_LIGHT;
+    ctx.beginPath();
+    for (let v = minorStart; v <= rightV; v += minor) {
+      if (v >= 0 || v % major === 0) continue;
+      const x = valueToX(v);
+      ctx.moveTo(x, lineY - 10);
+      ctx.lineTo(x, lineY + 10);
+    }
+    ctx.stroke();
+    
+    ctx.strokeStyle = COL_POS_LIGHT;
+    ctx.beginPath();
+    for (let v = minorStart; v <= rightV; v += minor) {
+      if (v <= 0 || v % major === 0) continue;
+      const x = valueToX(v);
+      ctx.moveTo(x, lineY - 10);
+      ctx.lineTo(x, lineY + 10);
+    }
+    ctx.stroke();
+  }
+  
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.lineCap = 'round';
+  const majorStart = Math.ceil(leftV / major) * major;
+  for (let v = majorStart; v <= rightV; v += major) {
+    const x = valueToX(v);
+    const isZero = v === 0;
+    
+    ctx.strokeStyle = isZero ? COL_ZERO : COL_DARK;
+    ctx.lineWidth = isZero ? 6 : 4;
+    ctx.beginPath();
+    ctx.moveTo(x, lineY - 22);
+    ctx.lineTo(x, lineY + 22);
+    ctx.stroke();
+    
+    if (isZero) {
+      ctx.fillStyle = COL_ZERO;
+      ctx.font = '900 34px "Zen Maru Gothic", sans-serif';
+    } else {
+      ctx.fillStyle = colorForValue(v);
+      ctx.font = '700 26px "Zen Maru Gothic", sans-serif';
+    }
+    ctx.fillText(formatNumber(v), x, lineY + 32);
+  }
+  
+  drawOppositePair();
+  drawCharacter();
+}
+
+function drawOppositePair() {
+  if (!showPair) return;
+  if (charValue === 0) return;
+  
+  const lineY = Math.round(H / 2);
+  const bunnyX = valueToX(charAnimValue);
+  const oppX = valueToX(-charAnimValue);
+  const zeroPX = valueToX(0);
+  const oppositeValue = -charValue;
+  
+  const leftEdge = -120, rightEdge = W + 120;
+  if ((bunnyX < leftEdge && oppX < leftEdge) || (bunnyX > rightEdge && oppX > rightEdge)) {
+    return;
+  }
+  
+  const arcWidth = Math.abs(oppX - bunnyX);
+  const arcStartY = lineY - 12;
+  const desiredPeakY = Math.max(45, lineY - 95 - arcWidth * 0.04);
+  const controlY = 2 * desiredPeakY - arcStartY;
+  
+  const startX = Math.min(bunnyX, oppX);
+  const endX = Math.max(bunnyX, oppX);
+  
+  const grad = ctx.createLinearGradient(startX, 0, endX, 0);
+  grad.addColorStop(0, 'rgba(28, 74, 122, 0.55)');
+  grad.addColorStop(0.5, 'rgba(115, 70, 135, 0.42)');
+  grad.addColorStop(1, 'rgba(160, 74, 28, 0.55)');
+  
+  ctx.strokeStyle = grad;
+  ctx.lineWidth = 2.8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(bunnyX, arcStartY);
+  ctx.quadraticCurveTo(zeroPX, controlY, oppX, arcStartY);
+  ctx.stroke();
+  
+  if (arcWidth > 120) {
+    ctx.font = '900 13px "Zen Maru Gothic", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const labelY = desiredPeakY - 4;
+    const labelText = '対の数';
+    const m = ctx.measureText(labelText);
+    const padX = 8;
+    const lw = m.width + padX * 2;
+    const lh = 20;
+    ctx.fillStyle = 'rgba(255, 251, 237, 0.95)';
+    ctx.strokeStyle = 'rgba(115, 70, 135, 0.55)';
+    ctx.lineWidth = 1.5;
+    roundRect(zeroPX - lw / 2, labelY - lh / 2, lw, lh, 9);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(95, 55, 115, 0.95)';
+    ctx.fillText(labelText, zeroPX, labelY + 1);
+  }
+  
+  if (oppX > -50 && oppX < W + 50) {
+    const oppColor = colorForValue(oppositeValue);
+    
+    ctx.save();
+    ctx.shadowColor = oppColor;
+    ctx.shadowBlur = 14;
+    ctx.strokeStyle = oppColor;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(oppX, lineY, 17, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    
+    ctx.globalAlpha = 0.45;
+    ctx.font = '40px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('🐰', oppX, lineY - 36);
+    ctx.globalAlpha = 1;
+  }
+  
+  if (bunnyX > -50 && bunnyX < W + 50) {
+    const bunnyColor = colorForValue(charValue);
+    ctx.save();
+    ctx.shadowColor = bunnyColor;
+    ctx.shadowBlur = 14;
+    ctx.strokeStyle = bunnyColor;
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(bunnyX, lineY, 17, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+}
+
+function drawCharacter() {
+  const lineY = Math.round(H / 2);
+  const x = valueToX(charAnimValue);
+  const charY = lineY - 50 + charJumpY;
+  
+  if (x < -60 || x > W + 60) {
+    drawOffscreenIndicator(x < 0 ? 'left' : 'right');
+    return;
+  }
+  
+  const c = colorForValue(charValue);
+  
+  const heightFactor = Math.max(0, -charJumpY / 55);
+  const shadowAlpha = 0.28 * (1 - heightFactor * 0.7);
+  const shadowScale = 1 - heightFactor * 0.4;
+  ctx.fillStyle = `rgba(60, 50, 35, ${shadowAlpha})`;
+  ctx.beginPath();
+  ctx.ellipse(x, lineY - 4, 22 * shadowScale, 5 * shadowScale, 0, 0, Math.PI * 2);
+  ctx.fill();
+  
+  const valText = String(charValue);
+  ctx.font = '900 26px "Zen Maru Gothic", sans-serif';
+  const metrics = ctx.measureText(valText);
+  const pillW = Math.max(58, metrics.width + 30);
+  const pillH = 40;
+  const pillX = x - pillW / 2;
+  const pillY = charY - 76;
+  
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = c;
+  ctx.lineWidth = 3;
+  roundRect(pillX, pillY, pillW, pillH, 20);
+  ctx.fill();
+  ctx.stroke();
+  
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(x - 9, pillY + pillH - 1);
+  ctx.lineTo(x + 9, pillY + pillH - 1);
+  ctx.lineTo(x, pillY + pillH + 10);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = c;
+  ctx.beginPath();
+  ctx.moveTo(x - 9, pillY + pillH);
+  ctx.lineTo(x, pillY + pillH + 10);
+  ctx.lineTo(x + 9, pillY + pillH);
+  ctx.stroke();
+  
+  ctx.fillStyle = c;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(valText, x, pillY + pillH / 2 + 2);
+  
+  ctx.font = '50px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", system-ui, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🐰', x, charY);
+}
+
+function drawOffscreenIndicator(side) {
+  const lineY = Math.round(H / 2);
+  const indicatorX = side === 'left' ? 42 : W - 42;
+  const indicatorY = lineY - 50;
+  const c = colorForValue(charValue);
+  
+  ctx.fillStyle = '#ffffff';
+  ctx.strokeStyle = c;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(indicatorX, indicatorY, 26, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  
+  ctx.font = '24px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji"';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('🐰', indicatorX, indicatorY - 2);
+  
+  ctx.fillStyle = c;
+  ctx.beginPath();
+  if (side === 'left') {
+    ctx.moveTo(indicatorX - 34, indicatorY);
+    ctx.lineTo(indicatorX - 18, indicatorY - 10);
+    ctx.lineTo(indicatorX - 18, indicatorY + 10);
+  } else {
+    ctx.moveTo(indicatorX + 34, indicatorY);
+    ctx.lineTo(indicatorX + 18, indicatorY - 10);
+    ctx.lineTo(indicatorX + 18, indicatorY + 10);
+  }
+  ctx.closePath();
+  ctx.fill();
+  
+  ctx.font = '900 16px "Zen Maru Gothic", sans-serif';
+  ctx.fillStyle = c;
+  ctx.fillText(String(charValue), indicatorX, indicatorY + 24);
+}
+
+// === Animation system ===
+let animRAF = null;
+function cancelAnimation() {
+  if (animRAF) {
+    cancelAnimationFrame(animRAF);
+    animRAF = null;
+  }
+}
+
+function jump(direction) {
+  cancelAnimation();
+  const startVal = charAnimValue;
+  const startCV = centerValue;
+  charJumpY = 0;
+  
+  const targetVal = charValue + direction;
+  charValue = targetVal;
+  
+  const currentX = W / 2 + (targetVal - centerValue) * pixelsPerUnit;
+  let targetCV = centerValue;
+  if (currentX < W * 0.2) {
+    targetCV = targetVal + 0.15 * W / pixelsPerUnit;
+  } else if (currentX > W * 0.8) {
+    targetCV = targetVal - 0.15 * W / pixelsPerUnit;
+  }
+  
+  const startT = performance.now();
+  const dur = 380;
+  
+  const step = (now) => {
+    const t = Math.min(1, (now - startT) / dur);
+    const ease = 1 - Math.pow(1 - t, 3);
+    
+    charAnimValue = startVal + (targetVal - startVal) * ease;
+    centerValue = startCV + (targetCV - startCV) * ease;
+    charJumpY = -55 * Math.sin(Math.PI * t);
+    
+    draw();
+    
+    if (t < 1) {
+      animRAF = requestAnimationFrame(step);
+    } else {
+      charJumpY = 0;
+      charAnimValue = targetVal;
+      animRAF = null;
+      draw();
+    }
+  };
+  animRAF = requestAnimationFrame(step);
+}
+
+// 任意の数値へワープ（大ジャンプ）
+function warpToValue(targetVal) {
+  cancelAnimation();
+  const startVal = charAnimValue;
+  const startCV = centerValue;
+  charJumpY = 0;
+  charValue = targetVal;
+  
+  // 目的地が遠ければビューも追従させる
+  const finalX = W / 2 + (targetVal - centerValue) * pixelsPerUnit;
+  let targetCV = centerValue;
+  if (finalX < W * 0.15 || finalX > W * 0.85) {
+    targetCV = targetVal; // ビューを目的地中心に
+  } else if (finalX < W * 0.2) {
+    targetCV = targetVal + 0.15 * W / pixelsPerUnit;
+  } else if (finalX > W * 0.8) {
+    targetCV = targetVal - 0.15 * W / pixelsPerUnit;
+  }
+  
+  const distance = Math.abs(targetVal - startVal);
+  const dur = Math.min(700, 320 + distance * 18);
+  const arcHeight = Math.min(130, 55 + distance * 5);
+  
+  const startT = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - startT) / dur);
+    const ease = 1 - Math.pow(1 - t, 3);
+    
+    charAnimValue = startVal + (targetVal - startVal) * ease;
+    centerValue = startCV + (targetCV - startCV) * ease;
+    charJumpY = -arcHeight * Math.sin(Math.PI * t);
+    
+    draw();
+    
+    if (t < 1) {
+      animRAF = requestAnimationFrame(step);
+    } else {
+      charJumpY = 0;
+      charAnimValue = targetVal;
+      animRAF = null;
+      draw();
+    }
+  };
+  animRAF = requestAnimationFrame(step);
+}
+
+function animateView(targetCV, targetPPU, duration, alsoMoveBunnyTo) {
+  cancelAnimation();
+  const startCV = centerValue;
+  const startPPU = pixelsPerUnit;
+  const startCharVal = charAnimValue;
+  const moveBunny = alsoMoveBunnyTo !== undefined;
+  const targetCharVal = moveBunny ? alsoMoveBunnyTo : charAnimValue;
+  if (moveBunny) charValue = Math.round(alsoMoveBunnyTo);
+  
+  const startT = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - startT) / duration);
+    const ease = 1 - Math.pow(1 - t, 3);
+    centerValue = startCV + (targetCV - startCV) * ease;
+    pixelsPerUnit = startPPU + (targetPPU - startPPU) * ease;
+    if (moveBunny) charAnimValue = startCharVal + (targetCharVal - startCharVal) * ease;
+    draw();
+    if (t < 1) animRAF = requestAnimationFrame(step);
+    else animRAF = null;
+  };
+  animRAF = requestAnimationFrame(step);
+}
+
+// === Jump mode ===
+function enterJumpMode() {
+  jumpMode = true;
+  btnJumpEl.classList.add('active');
+  jumpBarEl.classList.add('active');
+  jumpHintEl.classList.add('active');
+  titleEl.classList.add('hidden');
+  canvas.classList.add('jumpMode');
+  jumpInputEl.value = '';
+  jumpInputEl.classList.remove('error');
+  fadeHint();
+}
+
+function exitJumpMode() {
+  if (!jumpMode) return;
+  jumpMode = false;
+  btnJumpEl.classList.remove('active');
+  jumpBarEl.classList.remove('active');
+  jumpHintEl.classList.remove('active');
+  titleEl.classList.remove('hidden');
+  canvas.classList.remove('jumpMode');
+  jumpInputEl.blur();
+  tapCandidate = null;
+}
+
+// 数値パース（半角・全角・各種マイナス記号に対応）
+function parseFlexibleNumber(text) {
+  if (!text) return NaN;
+  let s = String(text).trim();
+  if (!s) return NaN;
+  s = s.replace(/[０-９]/g, c => String.fromCharCode(c.charCodeAt(0) - 0xFEE0));
+  s = s.replace(/[−ー－‐–—ｰ]/g, '-');
+  s = s.replace(/[＋]/g, '+');
+  s = s.replace(/^\+/, '');
+  if (!/^-?\d+$/.test(s)) return NaN;
+  return parseInt(s, 10);
+}
+
+function handleJumpInputSubmit() {
+  const num = parseFlexibleNumber(jumpInputEl.value);
+  if (isNaN(num)) {
+    jumpInputEl.classList.remove('error');
+    void jumpInputEl.offsetWidth;
+    jumpInputEl.classList.add('error');
+    setTimeout(() => jumpInputEl.classList.remove('error'), 500);
+    return;
+  }
+  warpToValue(num);
+  exitJumpMode();
+}
+
+// === Pointer interaction ===
+const pointers = new Map();
+let dragLastX = 0;
+let dragLastT = 0;
+let velocity = 0;
+let pinch = null;
+
+canvas.addEventListener('pointerdown', e => {
+  cancelAnimation();
+  velocity = 0;
+  charJumpY = 0;
+  charAnimValue = charValue;
+  if (!jumpMode) fadeHint();
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  
+  if (pointers.size === 1) {
+    dragLastX = e.clientX;
+    dragLastT = e.timeStamp;
+    pinch = null;
+    tapCandidate = { x: e.clientX, y: e.clientY, t: e.timeStamp };
+  } else if (pointers.size === 2) {
+    tapCandidate = null;
+    const [a, b] = Array.from(pointers.values());
+    const midX = (a.x + b.x) / 2;
+    pinch = {
+      initDist: Math.hypot(a.x - b.x, a.y - b.y) || 1,
+      initPPU: pixelsPerUnit,
+      anchorValue: xToValue(midX),
+    };
+  }
+});
+
+canvas.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) return;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  
+  if (pointers.size === 2 && pinch) {
+    tapCandidate = null;
+    const [a, b] = Array.from(pointers.values());
+    const dist = Math.hypot(a.x - b.x, a.y - b.y);
+    const midX = (a.x + b.x) / 2;
+    pixelsPerUnit = Math.max(MIN_PPU, Math.min(MAX_PPU, pinch.initPPU * (dist / pinch.initDist)));
+    centerValue = pinch.anchorValue - (midX - W / 2) / pixelsPerUnit;
+    draw();
+  } else if (pointers.size === 1) {
+    if (tapCandidate) {
+      const dx = e.clientX - tapCandidate.x;
+      const dy = e.clientY - tapCandidate.y;
+      if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+        tapCandidate = null;
+        dragLastX = e.clientX;
+        dragLastT = e.timeStamp;
+      }
+      // 閾値内はドラッグ抑制（タップの可能性があるので）
+    } else {
+      const dx = e.clientX - dragLastX;
+      const dt = Math.max(1, e.timeStamp - dragLastT);
+      centerValue -= dx / pixelsPerUnit;
+      velocity = -dx / pixelsPerUnit / dt * 16;
+      dragLastX = e.clientX;
+      dragLastT = e.timeStamp;
+      draw();
+    }
+  }
+});
+
+function onPointerEnd(e) {
+  if (!pointers.has(e.pointerId)) return;
+  const wasPinching = pointers.size === 2;
+  const couldBeTap = pointers.size === 1 && tapCandidate &&
+    (e.timeStamp - tapCandidate.t < 400);
+  pointers.delete(e.pointerId);
+  
+  if (pointers.size === 0) {
+    if (couldBeTap && jumpMode) {
+      const tapX = tapCandidate.x;
+      tapCandidate = null;
+      const v = Math.round(xToValue(tapX));
+      exitJumpMode();
+      warpToValue(v);
+      return;
+    }
+    if (!wasPinching && Math.abs(velocity) > 0.005) {
+      const step = () => {
+        velocity *= 0.93;
+        if (Math.abs(velocity) < 0.002) {
+          animRAF = null;
+          return;
+        }
+        centerValue += velocity;
+        draw();
+        animRAF = requestAnimationFrame(step);
+      };
+      animRAF = requestAnimationFrame(step);
+    }
+    pinch = null;
+    tapCandidate = null;
+  } else if (pointers.size === 1) {
+    pinch = null;
+    const last = Array.from(pointers.values())[0];
+    dragLastX = last.x;
+    dragLastT = e.timeStamp;
+    velocity = 0;
+    tapCandidate = null;
+  }
+}
+canvas.addEventListener('pointerup', onPointerEnd);
+canvas.addEventListener('pointercancel', onPointerEnd);
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  cancelAnimation();
+  fadeHint();
+  const factor = Math.exp(-e.deltaY * 0.0015);
+  const anchorX = e.clientX;
+  const anchorValue = xToValue(anchorX);
+  pixelsPerUnit = Math.max(MIN_PPU, Math.min(MAX_PPU, pixelsPerUnit * factor));
+  centerValue = anchorValue - (anchorX - W / 2) / pixelsPerUnit;
+  draw();
+}, { passive: false });
+
+// === Buttons ===
+document.getElementById('btnMinus').addEventListener('click', () => {
+  exitJumpMode();
+  fadeHint();
+  jump(-1);
+});
+document.getElementById('btnPlus').addEventListener('click', () => {
+  exitJumpMode();
+  fadeHint();
+  jump(+1);
+});
+document.getElementById('btnHome').addEventListener('click', () => {
+  exitJumpMode();
+  fadeHint();
+  animateView(0, DEFAULT_PPU, 480, 0);
+});
+document.getElementById('btnZoomIn').addEventListener('click', () => {
+  fadeHint();
+  animateView(centerValue, Math.min(MAX_PPU, pixelsPerUnit * 1.6), 220);
+});
+document.getElementById('btnZoomOut').addEventListener('click', () => {
+  fadeHint();
+  animateView(centerValue, Math.max(MIN_PPU, pixelsPerUnit / 1.6), 220);
+});
+btnPairEl.addEventListener('click', () => {
+  fadeHint();
+  showPair = !showPair;
+  btnPairEl.classList.toggle('active', showPair);
+  draw();
+});
+btnJumpEl.addEventListener('click', () => {
+  fadeHint();
+  if (jumpMode) {
+    exitJumpMode();
+  } else {
+    enterJumpMode();
+  }
+});
+jumpBarOKEl.addEventListener('click', handleJumpInputSubmit);
+jumpBarCloseEl.addEventListener('click', exitJumpMode);
+jumpInputEl.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    handleJumpInputSubmit();
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    exitJumpMode();
+  }
+});
+
+// === Init ===
+resize();
+Promise.all([
+  document.fonts.load('900 34px "Zen Maru Gothic"'),
+  document.fonts.load('700 26px "Zen Maru Gothic"'),
+]).then(() => draw()).catch(() => {});
+
+setTimeout(fadeHint, 6000);
+</script>
+</body>
+</html>
